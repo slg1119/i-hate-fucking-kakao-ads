@@ -5,7 +5,7 @@ enum EngineTests {
         guard try condition() else { throw PatchFailure.message(message) }
         print("PASS: \(message)")
     }
-    static func run(sourcePath: String? = nil, legacySourcePath: String? = nil) throws {
+    static func run(sourcePath: String? = nil, legacySourcePath: String? = nil, previousSourcePath: String? = nil) throws {
         let fm = FileManager.default
         setbuf(stdout,nil)
         let installed = URL(fileURLWithPath:"/Applications/KakaoTalk.app")
@@ -21,16 +21,18 @@ enum EngineTests {
         }
         guard let profile = PatchSpec.profile(for: try PatchSpec.hashFile(source.appendingPathComponent("Contents/MacOS/KakaoTalk"))) else { throw PatchFailure.message("통합 테스트에는 분석된 원본 앱 또는 검증된 원본 백업이 필요합니다.") }
         try engine.copy(source,app)
-        if let legacySourcePath {
-            guard profile.originalHash != PatchSpec.legacy.originalHash else { throw PatchFailure.message("업그레이드 테스트에는 새 버전 원본이 필요합니다.") }
-            let legacySource = URL(fileURLWithPath:legacySourcePath).standardizedFileURL
-            guard try PatchSpec.hashFile(engine.binary(legacySource)) == PatchSpec.legacy.originalHash else { throw PatchFailure.message("기존 백업 원본이 지원 버전과 다릅니다.") }
-            let oldDir = engine.backupDirectory(app)
-            try fm.createDirectory(at:oldDir,withIntermediateDirectories:true)
-            let oldBackup = oldDir.appendingPathComponent("Original.backup")
-            try engine.copy(legacySource,oldBackup)
-            let oldRecord = BackupRecord(schema:1,targetPath:app.path,originalHash:PatchSpec.legacy.originalHash,createdAt:Date(),inventory:try engine.inventory(oldBackup),installedHash:"historical-signed-hash")
-            try engine.saveRecord(oldRecord,app)
+        let historicalSources: [(String?, PatchProfile)] = [(legacySourcePath, PatchSpec.legacy), (previousSourcePath, PatchSpec.previous)]
+        for (path, historicalProfile) in historicalSources {
+            guard let path else { continue }
+            guard profile.originalHash != historicalProfile.originalHash else { throw PatchFailure.message("업그레이드 테스트에는 새 버전 원본이 필요합니다.") }
+            let source = URL(fileURLWithPath:path).standardizedFileURL
+            guard try PatchSpec.hashFile(engine.binary(source)) == historicalProfile.originalHash else { throw PatchFailure.message("기존 백업 원본이 지원 버전과 다릅니다.") }
+            let dir = engine.backupDirectory(app, profile:historicalProfile)
+            try fm.createDirectory(at:dir,withIntermediateDirectories:true)
+            let backup = dir.appendingPathComponent("Original.backup")
+            try engine.copy(source,backup)
+            let record = BackupRecord(schema:1,targetPath:app.path,originalHash:historicalProfile.originalHash,createdAt:Date(),inventory:try engine.inventory(backup),installedHash:"historical-signed-hash")
+            try engine.saveRecord(record,app,profile:historicalProfile)
         }
         try check(engine.inspect(app).state == .ready,"exact supported build detected")
         let before = try engine.inventory(app)
@@ -73,11 +75,11 @@ enum EngineTests {
         try engine.restore(app)
         try check(try engine.inventory(app) == before,"restore reproduces every original file and symbolic link")
         try check(engine.inspect(app).state == .ready,"restored app is detected as original")
-        if legacySourcePath != nil {
-            let old = try engine.loadRecord(app)
-            try check(old.originalHash == PatchSpec.legacy.originalHash && old.installedHash == "historical-signed-hash", "historical backup record preserved across upgrade")
-            try check(try engine.inventory(engine.backupDirectory(app).appendingPathComponent("Original.backup")) == old.inventory, "historical backup contents preserved across upgrade")
-            try check(try PatchSpec.hashFile(engine.binary(app)) == profile.originalHash, "upgrade restore selects current version, not historical backup")
+        for (path, historicalProfile) in historicalSources where path != nil {
+            let old = try engine.loadRecord(app,profile:historicalProfile)
+            try check(old.originalHash == historicalProfile.originalHash && old.installedHash == "historical-signed-hash", "historical backup record preserved: \(historicalProfile.version)")
+            try check(try engine.inventory(engine.backupDirectory(app,profile:historicalProfile).appendingPathComponent("Original.backup")) == old.inventory, "historical backup contents preserved: \(historicalProfile.version)")
+            try check(try PatchSpec.hashFile(engine.binary(app)) == profile.originalHash, "restore selects current version with historical backup present")
         }
         try check(try PatchSpec.hashFile(engine.binary(installed)) == installedHash,"real installed app remains unchanged during tests")
         print("ALL ENGINE INTEGRATION TESTS PASSED")

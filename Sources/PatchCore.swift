@@ -33,7 +33,7 @@ enum PatchSpec {
                           original: Data([0xf4,0x4f,0xbe,0xa9,0xfd,0x7b,0x01,0xa9]),
                           replacement: Data([0x00,0x00,0x80,0x52,0xc0,0x03,0x5f,0xd6]))]
     )
-    static let current = PatchProfile(
+    static let previous = PatchProfile(
         version: "26.10.0 (2010)",
         originalHash: "0c2b8d4d1240cffedde7232f04c7fc3875b3f667d16a69e3ed99b2bed9e83f4f",
         unsignedPatchedHash: "3ce9ce0e865fe96b5210a83c1825743b89583f66388a66ce4a480e7a4b443b4e",
@@ -44,7 +44,18 @@ enum PatchSpec {
             PatchSite(offset: 0x1479940, original: Data([0x80,0x04,0x00,0x36]), replacement: Data([0x24,0x00,0x00,0x14]))
         ]
     )
-    static let profiles = [legacy, current]
+    static let current = PatchProfile(
+        version: "26.11.0 (2014)",
+        originalHash: "dfabc8c2eb6a97ceb396667d5bbac4093f848f872c69d8f839e73eb423fa96f4",
+        unsignedPatchedHash: "1ef114988670a401d3950cdf5990a6d8d7e5c7583231bfa9b23d78d608bd4bee",
+        armHash: "8a5937646c11c32d89c84c8322719fb9fe881db7bfb8c32a3c8f89695c2cc11a",
+        sites: [
+            PatchSite(offset: 0x122cd84, original: Data([0xd7, 0xbd, 0xf9, 0x97]), replacement: Data([0x00, 0x00, 0x80, 0x52])),
+            PatchSite(offset: 0x122cde0, original: Data([0xc0, 0xbd, 0xf9, 0x97]), replacement: Data([0x00, 0x00, 0x80, 0x52])),
+            PatchSite(offset: 0x14ce328, original: Data([0x80, 0x04, 0x00, 0x36]), replacement: Data([0x24, 0x00, 0x00, 0x14]))
+        ]
+    )
+    static let profiles = [legacy, previous, current]
     static func profile(for hash: String) -> PatchProfile? { profiles.first { $0.originalHash == hash } }
     static func hash(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
     static func hashFile(_ url: URL) throws -> String { hash(try Data(contentsOf: url, options: .mappedIfSafe)) }

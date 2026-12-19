@@ -219,7 +219,7 @@ struct ContentView: View {
                     guard let index = CommandLine.arguments.firstIndex(of:name), index + 1 < CommandLine.arguments.count else { return nil }
                     return CommandLine.arguments[index + 1]
                 }
-                try EngineTests.run(sourcePath:argument("--source-app"), legacySourcePath:argument("--legacy-source-app")); exit(0)
+                try EngineTests.run(sourcePath:argument("--source-app"), legacySourcePath:argument("--legacy-source-app"), previousSourcePath:argument("--previous-source-app")); exit(0)
             } catch { fputs("SELF-TEST FAILED: \(error)\n",stderr); exit(1) }
         }
         NSApplication.shared.setActivationPolicy(.regular)

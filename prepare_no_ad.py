@@ -34,6 +34,19 @@ PROFILES = {
              "replacement": bytes.fromhex("24 00 00 14"), "analysis_address": "0x101479940"},
         ],
     },
+    "dfabc8c2eb6a97ceb396667d5bbac4093f848f872c69d8f839e73eb423fa96f4": {
+        "version": "26.11.0 (2014)",
+        "arm_hash": "8a5937646c11c32d89c84c8322719fb9fe881db7bfb8c32a3c8f89695c2cc11a",
+        "candidate_hash": "1ef114988670a401d3950cdf5990a6d8d7e5c7583231bfa9b23d78d608bd4bee",
+        "sites": [
+            {"offset": 0x122CD84, "original": bytes.fromhex("d7 bd f9 97"),
+             "replacement": bytes.fromhex("00 00 80 52"), "analysis_address": "0x10122cd84"},
+            {"offset": 0x122CDE0, "original": bytes.fromhex("c0 bd f9 97"),
+             "replacement": bytes.fromhex("00 00 80 52"), "analysis_address": "0x10122cde0"},
+            {"offset": 0x14CE328, "original": bytes.fromhex("80 04 00 36"),
+             "replacement": bytes.fromhex("24 00 00 14"), "analysis_address": "0x1014ce328"},
+        ],
+    },
 }
 
 
